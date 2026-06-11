@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Techfest 2026 | IIT Bombay — Asia's Largest Science & Technology Festival</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --void:#030712;--deep:#070d1f;
+  --cyan:#00d4ff;--orange:#ff6b35;--purple:#7b2fbe;--gold:#f4a428;
+  --white:#e8f4ff;
+  --glass:rgba(255,255,255,0.04);
+  --glass-border:rgba(0,212,255,0.18);
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--void);color:var(--white);
+  font-family:'Space Grotesk',sans-serif;overflow-x:hidden;
+  cursor:none;
+}
+/* ── CANVAS ── */
+#bgCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* ── GRAIN ── */
+.grain{
+  position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size:256px 256px;
+}
+
+/* ── SCANLINES ── */
+.scanlines{
+  position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.025) 2px,rgba(0,0,0,.025) 4px);
+}
+
+/* ── CURSOR ── */
+#cursor{
+  position:fixed;width:8px;height:8px;background:var(--cyan);border-radius:50%;
+  pointer-events:none;z-index:9999;transform:translate(-50%,-50%);
+  transition:opacity .3s;mix-blend-mode:screen;
+}
+#cursorRing{
+  position:fixed;width:36px;height:36px;border:1px solid rgba(0,212,255,.5);border-radius:50%;
+  pointer-events:none;z-index:9998;transform:translate(-50%,-50%);
+  transition:width .35s cubic-bezier(.25,.46,.45,.94),height .35s cubic-bezier(.25,.46,.45,.94),border-color .35s;
+}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.25rem 4rem;
+  background:rgba(3,7,18,.75);backdrop-filter:blur(24px);
+  border-bottom:1px solid rgba(0,212,255,.08);
+  transition:padding .4s;
+}
+nav.scrolled{padding:.9rem 4rem;background:rgba(3,7,18,.9)}
+.nav-logo{display:flex;flex-direction:column;gap:2px}
+.nav-logo .t{
+  font-family:'Orbitron',monospace;font-size:1.35rem;font-weight:900;letter-spacing:.3em;
+  background:linear-gradient(90deg,var(--cyan),var(--orange));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.nav-logo .s{font-size:.6rem;letter-spacing:.45em;color:rgba(232,244,255,.4);text-transform:uppercase}
+.nav-links{display:flex;gap:2.5rem;list-style:none}
+.nav-links a{
+  font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;
+  color:rgba(232,244,255,.55);text-decoration:none;transition:color .3s;position:relative;
+}
+.nav-links a::after{
+  content:'';position:absolute;bottom:-5px;left:0;width:0;height:1px;
+  background:var(--cyan);box-shadow:0 0 8px var(--cyan);transition:width .3s;
+}
+.nav-links a:hover{color:var(--cyan)}
+.nav-links a:hover::after{width:100%}
+.nav-reg{
+  background:transparent;border:1px solid var(--cyan);color:var(--cyan);
+  padding:.55rem 1.6rem;font-family:'Orbitron',monospace;font-size:.65rem;
+  letter-spacing:.2em;cursor:pointer;text-transform:uppercase;transition:all .3s;
+}
+.nav-reg:hover{background:var(--cyan);color:var(--void);box-shadow:0 0 24px rgba(0,212,255,.4)}
+
+/* ── SECTIONS WRAPPER ── */
+.content{position:relative;z-index:10}
+section{position:relative}
+
+/* ── HERO ── */
+.hero{
+  height:100vh;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;padding:0 2rem;overflow:hidden;
+}
+.hero-eyebrow{
+  font-size:.7rem;letter-spacing:.65em;text-transform:uppercase;color:var(--cyan);
+  margin-bottom:1.5rem;opacity:0;transform:translateY(24px);
+  animation:fadeUp .9s ease .6s forwards;
+}
+.hero-title{
+  font-family:'Orbitron',monospace;font-weight:900;
+  font-size:clamp(4.5rem,14vw,13rem);line-height:.88;letter-spacing:-.02em;
+  opacity:0;transform:translateY(48px);animation:fadeUp 1s ease .8s forwards;
+}
+.hero-title .tech{
+  display:block;
+  background:linear-gradient(135deg,#ffffff 0%,var(--cyan) 45%,#00aadd 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-title .fest{
+  display:block;color:transparent;
+  -webkit-text-stroke:2px rgba(232,244,255,.25);
+}
+.hero-year{
+  font-family:'Orbitron',monospace;font-size:clamp(.9rem,2.5vw,1.6rem);font-weight:400;
+  letter-spacing:.9em;color:var(--orange);margin-top:.6rem;
+  opacity:0;transform:translateY(24px);animation:fadeUp .9s ease 1s forwards;
+}
+.hero-tag{
+  font-size:clamp(.6rem,1.2vw,.85rem);letter-spacing:.35em;text-transform:uppercase;
+  color:rgba(232,244,255,.45);margin-top:2rem;
+  opacity:0;transform:translateY(24px);animation:fadeUp .9s ease 1.2s forwards;
+}
+.hero-ctas{
+  display:flex;gap:1.5rem;margin-top:2.5rem;flex-wrap:wrap;justify-content:center;
+  opacity:0;transform:translateY(24px);animation:fadeUp .9s ease 1.4s forwards;
+}
+.btn-p{
+  padding:.95rem 2.5rem;background:linear-gradient(135deg,var(--cyan),#0099bb);
+  color:var(--void);font-family:'Orbitron',monospace;font-size:.72rem;font-weight:700;
+  letter-spacing:.2em;text-transform:uppercase;border:none;cursor:pointer;
+  clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);transition:all .3s;
+}
+.btn-p:hover{transform:translateY(-3px);box-shadow:0 12px 36px rgba(0,212,255,.4)}
+.btn-s{
+  padding:.95rem 2.5rem;background:transparent;color:var(--white);
+  font-family:'Orbitron',monospace;font-size:.72rem;font-weight:400;
+  letter-spacing:.2em;text-transform:uppercase;
+  border:1px solid rgba(232,244,255,.25);cursor:pointer;
+  clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);transition:all .3s;
+}
+.btn-s:hover{border-color:var(--orange);color:var(--orange);box-shadow:0 12px 36px rgba(255,107,53,.2)}
+.scroll-down{
+  position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:.6rem;
+  opacity:0;animation:fadeUp .9s ease 2.2s forwards;
+}
+.scroll-down span{font-size:.55rem;letter-spacing:.5em;text-transform:uppercase;color:rgba(232,244,255,.35)}
+.scroll-line{
+  width:1px;height:56px;
+  background:linear-gradient(to bottom,var(--cyan),transparent);
+  animation:pulse 2.2s ease-in-out infinite;
+}
+
+/* ── ABOUT ── */
+.about{
+  min-height:100vh;display:flex;align-items:center;
+  padding:9rem 4rem;
+}
+.about-inner{
+  max-width:1200px;margin:0 auto;
+  display:grid;grid-template-columns:1fr 1fr;gap:7rem;align-items:center;
+}
+.lbl{font-size:.62rem;letter-spacing:.65em;text-transform:uppercase;color:var(--orange);margin-bottom:1.5rem}
+.about-h{
+  font-family:'Orbitron',monospace;font-size:clamp(1.8rem,3.5vw,3rem);
+  font-weight:700;line-height:1.1;margin-bottom:1.5rem;
+}
+.about-h .acc{color:var(--cyan)}
+.about-p{font-size:.95rem;line-height:1.85;color:rgba(232,244,255,.6);margin-bottom:1.2rem}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}
+.stat{
+  background:var(--glass);border:1px solid var(--glass-border);
+  padding:1.5rem 1.5rem;backdrop-filter:blur(12px);position:relative;overflow:hidden;
+}
+.stat::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--cyan),transparent);
+}
+.stat-n{
+  font-family:'Orbitron',monospace;font-size:2.2rem;font-weight:900;
+  color:var(--cyan);line-height:1;
+}
+.stat-l{font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(232,244,255,.45);margin-top:.5rem}
+
+/* ── EVENTS ── */
+.events{padding:9rem 4rem}
+.s-header{text-align:center;margin-bottom:5rem}
+.s-lbl{
+  display:block;font-size:.62rem;letter-spacing:.65em;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:1rem;
+}
+.s-title{
+  font-family:'Orbitron',monospace;font-size:clamp(1.8rem,4.5vw,3.2rem);
+  font-weight:900;line-height:1.05;
+}
+.events-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;
+  max-width:1200px;margin:0 auto;
+}
+.ecard{
+  background:rgba(7,13,31,.85);border:1px solid rgba(0,212,255,.12);
+  padding:2.5rem;position:relative;cursor:pointer;
+  transform-style:preserve-3d;backdrop-filter:blur(12px);overflow:hidden;
+  transition:border-color .4s,box-shadow .4s;
+}
+.ecard::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,212,255,.06),transparent 60%);
+  opacity:0;transition:opacity .4s;
+}
+.ecard:hover{border-color:rgba(0,212,255,.45);box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 40px rgba(0,212,255,.04)}
+.ecard:hover::before{opacity:1}
+.ecard-num{
+  position:absolute;top:1.5rem;right:1.5rem;
+  font-family:'Orbitron',monospace;font-size:.55rem;
+  color:rgba(0,212,255,.3);letter-spacing:.2em;
+}
+.ecard-icon{width:44px;height:44px;margin-bottom:1.5rem}
+.ecard-title{
+  font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;
+  margin-bottom:.75rem;letter-spacing:.04em;
+}
+.ecard-desc{font-size:.82rem;line-height:1.75;color:rgba(232,244,255,.52)}
+.ecard-tag{
+  display:inline-block;margin-top:1.5rem;padding:.2rem .7rem;
+  font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;
+  border:1px solid rgba(255,107,53,.4);color:var(--orange);
+}
+/* glow bar at card bottom on hover */
+.ecard::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  transform:scaleX(0);transition:transform .5s;
+}
+.ecard:hover::after{transform:scaleX(1)}
+
+/* ── COMPETITIONS ── */
+.competitions{padding:0 4rem 9rem;max-width:1200px;margin:0 auto}
+.comp-list{margin-top:4rem}
+.citem{
+  display:flex;align-items:center;gap:2rem;
+  padding:1.75rem 0;
+  border-bottom:1px solid rgba(232,244,255,.07);
+  cursor:pointer;transition:padding-left .35s,background .3s;
+}
+.citem:hover{padding-left:1.5rem}
+.citem:hover .cname{color:var(--cyan)}
+.cidx{
+  font-family:'Orbitron',monospace;font-size:.65rem;
+  color:rgba(0,212,255,.35);width:2.5rem;flex-shrink:0;
+}
+.cname{
+  font-family:'Orbitron',monospace;
+  font-size:clamp(.95rem,2.2vw,1.4rem);font-weight:600;flex:1;
+  transition:color .3s;
+}
+.cprize{font-size:.8rem;color:var(--gold);letter-spacing:.08em;flex-shrink:0}
+.carrow{color:rgba(0,212,255,.35);font-size:1.1rem;transition:transform .3s,color .3s;flex-shrink:0}
+.citem:hover .carrow{transform:translateX(8px);color:var(--cyan)}
+
+/* ── SPEAKERS ── */
+.speakers-sec{
+  padding:9rem 4rem;
+  background:linear-gradient(to bottom,transparent,rgba(123,47,190,.04),transparent);
+}
+.speakers-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;
+  max-width:1200px;margin:4rem auto 0;
+}
+.spcard{text-align:center;cursor:pointer}
+.sp-av{
+  width:100%;aspect-ratio:1;background:rgba(123,47,190,.12);
+  border:1px solid rgba(123,47,190,.25);margin-bottom:1.5rem;
+  position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color .4s;
+}
+.spcard:hover .sp-av{border-color:rgba(123,47,190,.6);box-shadow:0 0 40px rgba(123,47,190,.2)}
+.sp-av::before{
+  content:'';position:absolute;inset:-60%;
+  background:conic-gradient(from 0deg,transparent,rgba(123,47,190,.35),transparent);
+  animation:spin 5s linear infinite;
+}
+.sp-inner{
+  position:relative;z-index:1;width:70%;height:70%;background:rgba(123,47,190,.18);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+}
+.sp-init{font-family:'Orbitron',monospace;font-size:2.2rem;font-weight:900;color:rgba(232,244,255,.35)}
+.sp-name{font-family:'Orbitron',monospace;font-size:.85rem;font-weight:700;letter-spacing:.04em;margin-bottom:.4rem}
+.sp-role{font-size:.72rem;color:rgba(232,244,255,.45);line-height:1.6}
+
+/* ── REGISTER ── */
+.register{
+  min-height:100vh;display:flex;align-items:center;
+  justify-content:center;text-align:center;padding:9rem 2rem;
+}
+.reg-inner{position:relative;z-index:1}
+.reg-h{
+  font-family:'Orbitron',monospace;font-size:clamp(2.5rem,8vw,7rem);
+  font-weight:900;line-height:.95;letter-spacing:-.02em;margin-bottom:1.5rem;
+}
+.reg-h .l1{display:block;color:transparent;-webkit-text-stroke:2px rgba(232,244,255,.18)}
+.reg-h .l2{
+  display:block;
+  background:linear-gradient(90deg,var(--orange),var(--gold),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.reg-sub{
+  font-size:.95rem;color:rgba(232,244,255,.5);margin-bottom:3rem;
+  max-width:480px;margin-left:auto;margin-right:auto;line-height:1.8;
+}
+.reg-date{
+  display:inline-flex;align-items:center;gap:2rem;
+  padding:1rem 3rem;border:1px solid rgba(244,164,40,.25);
+  margin-bottom:3rem;background:rgba(244,164,40,.04);
+}
+.d-item{text-align:center}
+.d-num{
+  font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;
+  color:var(--gold);display:block;
+}
+.d-lbl{font-size:.55rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(232,244,255,.35)}
+.d-sep{font-size:1.8rem;color:rgba(244,164,40,.25)}
+.btn-reg{
+  display:inline-block;margin-top:1.5rem;padding:1.2rem 4rem;
+  background:linear-gradient(135deg,var(--orange),#c0501f);
+  color:#fff;font-family:'Orbitron',monospace;font-size:.82rem;
+  font-weight:700;letter-spacing:.3em;text-transform:uppercase;
+  border:none;cursor:pointer;
+  clip-path:polygon(18px 0,100% 0,calc(100% - 18px) 100%,0 100%);
+  transition:all .4s;position:relative;overflow:hidden;
+}
+.btn-reg::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.15),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.btn-reg:hover{transform:translateY(-4px);box-shadow:0 20px 60px rgba(255,107,53,.5)}
+.btn-reg:hover::before{opacity:1}
+
+/* ── FOOTER ── */
+footer{
+  border-top:1px solid rgba(0,212,255,.08);padding:3rem 4rem;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;
+  background:rgba(3,7,18,.92);backdrop-filter:blur(20px);
+  position:relative;z-index:10;
+}
+.f-logo{
+  font-family:'Orbitron',monospace;font-size:1rem;font-weight:900;
+  letter-spacing:.3em;
+  background:linear-gradient(90deg,var(--cyan),var(--orange));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.f-copy{font-size:.7rem;color:rgba(232,244,255,.3);letter-spacing:.1em}
+.f-links{display:flex;gap:2rem}
+.f-links a{font-size:.7rem;color:rgba(232,244,255,.3);text-decoration:none;letter-spacing:.1em;transition:color .3s}
+.f-links a:hover{color:var(--cyan)}
+
+/* ── SCROLL REVEALS ── */
+.rv{opacity:0;transform:translateY(44px);transition:opacity .85s cubic-bezier(.16,1,.3,1),transform .85s cubic-bezier(.16,1,.3,1)}
+.rv.on{opacity:1;transform:translateY(0)}
+.rvl{opacity:0;transform:translateX(-44px);transition:opacity .85s cubic-bezier(.16,1,.3,1),transform .85s cubic-bezier(.16,1,.3,1)}
+.rvl.on{opacity:1;transform:translateX(0)}
+.rvr{opacity:0;transform:translateX(44px);transition:opacity .85s cubic-bezier(.16,1,.3,1),transform .85s cubic-bezier(.16,1,.3,1)}
+.rvr.on{opacity:1;transform:translateX(0)}
+.d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}
+.d4{transition-delay:.4s}.d5{transition-delay:.5s}.d6{transition-delay:.6s}
+
+/* ── DIVIDER LINE ── */
+.divider{
+  width:80px;height:1px;margin:2rem 0;
+  background:linear-gradient(90deg,var(--cyan),transparent);
+}
+
+/* ── KEYFRAMES ── */
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:.35;transform:scaleY(1)}50%{opacity:1;transform:scaleY(1.15)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes glow{0%,100%{text-shadow:0 0 20px rgba(0,212,255,.3)}50%{text-shadow:0 0 40px rgba(0,212,255,.8),0 0 80px rgba(0,212,255,.4)}}
+
+/* ── AURORA OVERLAY ── */
+.aurora{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 40% at 20% 80%,rgba(123,47,190,.06) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 35% at 80% 20%,rgba(0,212,255,.05) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 30% at 50% 50%,rgba(255,107,53,.03) 0%,transparent 70%);
+  animation:auroraDrift 12s ease-in-out infinite alternate;
+}
+@keyframes auroraDrift{
+  0%{background:
+    radial-gradient(ellipse 80% 40% at 20% 80%,rgba(123,47,190,.06) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 35% at 80% 20%,rgba(0,212,255,.05) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 30% at 50% 50%,rgba(255,107,53,.03) 0%,transparent 70%)}
+  100%{background:
+    radial-gradient(ellipse 80% 40% at 75% 25%,rgba(123,47,190,.07) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 35% at 25% 75%,rgba(0,212,255,.06) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 30% at 50% 50%,rgba(255,107,53,.04) 0%,transparent 70%)}
+}
+
+/* ── LOADING ── */
+#loader{
+  position:fixed;inset:0;z-index:1000;
+  background:var(--void);display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:1.5rem;
+  transition:opacity .8s ease, visibility .8s ease;
+}
+#loader.hide{opacity:0;visibility:hidden}
+.loader-ring{
+  width:80px;height:80px;border:1px solid rgba(0,212,255,.15);
+  border-top-color:var(--cyan);border-radius:50%;
+  animation:spin .9s linear infinite;
+}
+.loader-txt{
+  font-family:'Orbitron',monospace;font-size:.7rem;
+  letter-spacing:.5em;color:rgba(0,212,255,.5);text-transform:uppercase;
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  nav{padding:1rem 2rem}
+  .nav-links,.nav-reg{display:none}
+  .about-inner{grid-template-columns:1fr;gap:3rem;padding:0 2rem}
+  .about{padding:6rem 2rem}
+  .events{padding:6rem 2rem}
+  .events-grid{grid-template-columns:1fr;max-width:480px;margin:0 auto}
+  .speakers-grid{grid-template-columns:repeat(2,1fr);padding:0 2rem}
+  .speakers-sec{padding:6rem 2rem}
+  .competitions{padding:0 2rem 6rem}
+  .register{padding:6rem 2rem}
+  footer{padding:2rem;flex-direction:column;align-items:flex-start}
+  .f-links{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loader">
+  <div class="loader-ring"></div>
+  <p class="loader-txt">Initialising Techfest · · ·</p>
+</div>
+
+<!-- Cursor -->
+<div id="cursor"></div>
+<div id="cursorRing"></div>
+
+<!-- Atmospheric layers -->
+<div class="grain"></div>
+<div class="scanlines"></div>
+<div class="aurora"></div>
+
+<!-- 3D Canvas -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- Navigation -->
+<nav id="mainNav">
+  <div class="nav-logo">
+    <span class="t">TECHFEST</span>
+    <span class="s">IIT Bombay · Est. 1998</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#events">Events</a></li>
+    <li><a href="#competitions">Compete</a></li>
+    <li><a href="#speakers">Speakers</a></li>
+  </ul>
+  <button class="nav-reg" onclick="scrollTo('register')">Register ↗</button>
+</nav>
+
+<!-- ════ CONTENT ════ -->
+<div class="content">
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <p class="hero-eyebrow">Asia's Largest Science & Technology Festival</p>
+    <h1 class="hero-title">
+      <span class="tech">TECH</span>
+      <span class="fest">FEST</span>
+    </h1>
+    <p class="hero-year">2 0 2 6</p>
+    <p class="hero-tag">Where Innovation Meets Imagination</p>
+    <div class="hero-ctas">
+      <button class="btn-p" onclick="scrollTo('events')">Explore Events</button>
+      <button class="btn-s" onclick="scrollTo('register')">Register Now</button>
+    </div>
+    <div class="scroll-down">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="about" id="about">
+    <div class="about-inner">
+      <div>
+        <p class="lbl rv">About Techfest</p>
+        <h2 class="about-h rv d1">The Frontier<br>of <span class="acc">Human</span><br>Ingenuity</h2>
+        <div class="divider rv d2"></div>
+        <p class="about-p rv d2">Techfest is IIT Bombay's annual science and technology festival — Asia's largest — bringing together the brightest minds across robotics, AI, space science, and sustainable energy. For over two decades, we have been the stage where tomorrow is unveiled today.</p>
+        <p class="about-p rv d3">From Nobel laureates to first-generation founders, from nanoscale robotics to orbital systems — Techfest is where curiosity collides with possibility and leaves its mark on the world.</p>
+      </div>
+      <div class="stats">
+        <div class="stat rv d1">
+          <div class="stat-n" data-target="2">2M+</div>
+          <div class="stat-l">Attendees</div>
+        </div>
+        <div class="stat rv d2">
+          <div class="stat-n">165+</div>
+          <div class="stat-l">Countries</div>
+        </div>
+        <div class="stat rv d3">
+          <div class="stat-n">38</div>
+          <div class="stat-l">Flagship Events</div>
+        </div>
+        <div class="stat rv d4">
+          <div class="stat-n">₹2Cr</div>
+          <div class="stat-l">Prize Pool</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVENTS -->
+  <section class="events" id="events">
+    <div class="s-header">
+      <span class="s-lbl rv">Flagship Domains</span>
+      <h2 class="s-title rv d1">Domains of<br>Excellence</h2>
+    </div>
+    <div class="events-grid">
+      <!-- Card 1 -->
+      <div class="ecard rv d1">
+        <span class="ecard-num">01</span>
+        <svg class="ecard-icon" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="22" cy="22" r="7" stroke="#00d4ff" stroke-width="1.5"/>
+          <ellipse cx="22" cy="22" rx="17" ry="7" stroke="#00d4ff" stroke-width="1" stroke-dasharray="3 3"/>
+          <ellipse cx="22" cy="22" rx="7" ry="17" stroke="#ff6b35" stroke-width="1" stroke-dasharray="3 3"/>
+          <circle cx="22" cy="5" r="2.5" fill="#00d4ff"/>
+          <circle cx="22" cy="39" r="2.5" fill="#00d4ff"/>
+          <circle cx="5" cy="22" r="2.5" fill="#ff6b35"/>
+          <circle cx="39" cy="22" r="2.5" fill="#ff6b35"/>
+        </svg>
+        <h3 class="ecard-title">Robotics</h3>
+        <p class="ecard-desc">Battle drones, autonomous navigation challenges, and humanoid locomotion. The arena where machines reach their limits.</p>
+        <span class="ecard-tag">Competition</span>
+      </div>
+      <!-- Card 2 -->
+      <div class="ecard rv d2">
+        <span class="ecard-num">02</span>
+        <svg class="ecard-icon" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="6" width="32" height="32" rx="3" stroke="#00d4ff" stroke-width="1.5"/>
+          <path d="M14 22 L19 27 L30 16" stroke="#ff6b35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="22" cy="22" r="5" stroke="#00d4ff" stroke-width="1" stroke-dasharray="2 2"/>
+        </svg>
+        <h3 class="ecard-title">Artificial Intelligence</h3>
+        <p class="ecard-desc">LLM challenges, computer vision contests, and AI ethics debates — intelligence is being actively redefined here.</p>
+        <span class="ecard-tag">Hackathon</span>
+      </div>
+      <!-- Card 3 -->
+      <div class="ecard rv d3">
+        <span class="ecard-num">03</span>
+        <svg class="ecard-icon" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M22 4 L40 40 L4 40 Z" stroke="#00d4ff" stroke-width="1.5"/>
+          <path d="M22 15 L33 38 L11 38 Z" stroke="#7b2fbe" stroke-width="1" opacity=".6"/>
+          <circle cx="22" cy="25" r="4" fill="#ff6b35"/>
+          <line x1="22" y1="4" x2="22" y2="12" stroke="#f4a428" stroke-width="1.5"/>
+        </svg>
+        <h3 class="ecard-title">Space Technology</h3>
+        <p class="ecard-desc">Satellite design, orbital mechanics simulations, and Mars rover prototyping. The cosmos awaits.</p>
+        <span class="ecard-tag">Workshop</span>
+      </div>
+      <!-- Card 4 -->
+      <div class="ecard rv d2">
+        <span class="ecard-num">04</span>
+        <svg class="ecard-icon" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M8 36 Q14 20 22 26 Q30 32 36 8" stroke="#00d4ff" stroke-width="2" stroke-linecap="round" fill="none"/>
+          <circle cx="8" cy="36" r="2.5" fill="#00d4ff"/>
+          <circle cx="22" cy="26" r="2" fill="#ff6b35"/>
+          <circle cx="36" cy="8" r="2.5" fill="#7b2fbe"/>
+          <line x1="8" y1="40" x2="36" y2="40" stroke="rgba(0,212,255,.3)" stroke-width="1"/>
+        </svg>
+        <h3 class="ecard-title">BioScience</h3>
+        <p class="ecard-desc">Genetic sequencing challenges, synthetic biology experiments, and medical innovation — life itself is the canvas.</p>
+        <span class="ecard-tag">Exhibition</span>
+      </div>
+      <!-- Card 5 -->
+      <div class="ecard rv d3">
+        <span class="ecard-num">05</span>
+        <svg class="ecard-icon" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="22,4 40,14 40,30 22,40 4,30 4,14" stroke="#f4a428" stroke-width="1.5" fill="none"/>
+          <polygon points="22,13 33,19 33,27 22,33 11,27 11,19" stroke="#f4a428" stroke-width="1" fill="none" opacity=".5"/>
+          <circle cx="22" cy="22" r="4" fill="#f4a428" opacity=".6"/>
+        </svg>
+        <h3 class="ecard-title">Energy & Climate</h3>
+        <p class="ecard-desc">Solar energy design challenges, climate modelling competitions, and sustainable tech showcases for tomorrow.</p>
+        <span class="ecard-tag">Summit</span>
+      </div>
+      <!-- Card 6 -->
+      <div class="ecard rv d4">
+        <span class="ecard-num">06</span>
+        <svg class="ecard-icon" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="5" y="5" width="15" height="15" rx="2" stroke="#7b2fbe" stroke-width="1.5"/>
+          <rect x="24" y="5" width="15" height="15" rx="2" stroke="#00d4ff" stroke-width="1.5"/>
+          <rect x="5" y="24" width="15" height="15" rx="2" stroke="#00d4ff" stroke-width="1.5"/>
+          <rect x="24" y="24" width="15" height="15" rx="2" stroke="#7b2fbe" stroke-width="1.5"/>
+          <circle cx="22" cy="22" r="3" fill="rgba(0,212,255,.3)" stroke="#00d4ff" stroke-width="1"/>
+        </svg>
+        <h3 class="ecard-title">Quantum & Physics</h3>
+        <p class="ecard-desc">Quantum computing challenges, particle physics demos, and theoretical physics olympiads at the edge of knowledge.</p>
+        <span class="ecard-tag">Olympiad</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPETITIONS -->
+  <section id="competitions" style="position:relative;z-index:10">
+    <div class="competitions">
+      <div style="margin-bottom:0">
+        <span class="lbl rv">Prize Pool: ₹2 Crore+</span>
+        <h2 class="s-title rv d1">Top<br>Competitions</h2>
+      </div>
+      <div class="comp-list">
+        <div class="citem rv">
+          <span class="cidx">01</span><span class="cname">Robowar</span>
+          <span class="cprize">₹5,00,000</span><span class="carrow">→</span>
+        </div>
+        <div class="citem rv d1">
+          <span class="cidx">02</span><span class="cname">AI Grand Challenge</span>
+          <span class="cprize">₹3,00,000</span><span class="carrow">→</span>
+        </div>
+        <div class="citem rv d2">
+          <span class="cidx">03</span><span class="cname">Mars Rover Prototype</span>
+          <span class="cprize">₹2,50,000</span><span class="carrow">→</span>
+        </div>
+        <div class="citem rv d3">
+          <span class="cidx">04</span><span class="cname">Quantum Hackathon</span>
+          <span class="cprize">₹2,00,000</span><span class="carrow">→</span>
+        </div>
+        <div class="citem rv d4">
+          <span class="cidx">05</span><span class="cname">Green Energy Sprint</span>
+          <span class="cprize">₹1,50,000</span><span class="carrow">→</span>
+        </div>
+        <div class="citem rv d5">
+          <span class="cidx">06</span><span class="cname">Drone Racing League</span>
+          <span class="cprize">₹1,25,000</span><span class="carrow">→</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPEAKERS -->
+  <section class="speakers-sec" id="speakers">
+    <div class="s-header">
+      <span class="s-lbl rv">Visionary Minds</span>
+      <h2 class="s-title rv d1">Keynote<br>Speakers</h2>
+    </div>
+    <div class="speakers-grid">
+      <div class="spcard rv d1">
+        <div class="sp-av"><div class="sp-inner"><span class="sp-init">R</span></div></div>
+        <h4 class="sp-name">Dr. Ratan Kumar</h4>
+        <p class="sp-role">Chief Scientist<br>ISRO, Bangalore</p>
+      </div>
+      <div class="spcard rv d2">
+        <div class="sp-av"><div class="sp-inner"><span class="sp-init">A</span></div></div>
+        <h4 class="sp-name">Ananya Krishnan</h4>
+        <p class="sp-role">VP Research<br>DeepMind London</p>
+      </div>
+      <div class="spcard rv d3">
+        <div class="sp-av"><div class="sp-inner"><span class="sp-init">V</span></div></div>
+        <h4 class="sp-name">Prof. V. Ramesh</h4>
+        <p class="sp-role">Nobel Laureate<br>Physics 2023</p>
+      </div>
+      <div class="spcard rv d4">
+        <div class="sp-av"><div class="sp-inner"><span class="sp-init">S</span></div></div>
+        <h4 class="sp-name">Sanjana Mehta</h4>
+        <p class="sp-role">CEO, Quantum Systems<br>Forbes 30 Under 30</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- REGISTER -->
+  <section class="register" id="register">
+    <div class="reg-inner">
+      <h2 class="reg-h rv">
+        <span class="l1">JOIN THE</span>
+        <span class="l2">FUTURE</span>
+      </h2>
+      <p class="reg-sub rv d1">Three days. One campus. One singular vision. Be part of Asia's most ambitious celebration of science and technology.</p>
+      <div class="reg-date rv d2">
+        <div class="d-item"><span class="d-num">15</span><span class="d-lbl">Dec</span></div>
+        <span class="d-sep">—</span>
+        <div class="d-item"><span class="d-num">17</span><span class="d-lbl">Dec</span></div>
+        <span class="d-sep">·</span>
+        <div class="d-item"><span class="d-num">2026</span><span class="d-lbl">Year</span></div>
+      </div>
+      <br>
+      <button class="btn-reg rv d3" id="regBtn">Register for Techfest</button>
+    </div>
+  </section>
+
+</div><!-- end .content -->
+
+<!-- FOOTER -->
+<footer>
+  <span class="f-logo">TECHFEST · IITB</span>
+  <span class="f-copy">© 2026 Techfest, IIT Bombay. All rights reserved.</span>
+  <div class="f-links">
+    <a href="#">Instagram</a>
+    <a href="#">Twitter</a>
+    <a href="#">LinkedIn</a>
+    <a href="#">contact@techfest.org</a>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════
+     SCRIPTS
+════════════════════════════════════════════ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ═══ THREE.JS 3D ENGINE ═══ */
+(function initThree() {
+  const canvas = document.getElementById('bgCanvas');
+  const W = () => window.innerWidth, H = () => window.innerHeight;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(W(), H());
+
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 1000);
+  cam.position.set(0, 0, 9);
+
+  /* — Lights — */
+  scene.add(new THREE.AmbientLight(0x111133, 1));
+  const pL1 = new THREE.PointLight(0x00d4ff, 3, 25); pL1.position.set(6, 6, 4); scene.add(pL1);
+  const pL2 = new THREE.PointLight(0xff6b35, 3, 25); pL2.position.set(-6, -4, 4); scene.add(pL2);
+  const pL3 = new THREE.PointLight(0x7b2fbe, 2, 20); pL3.position.set(0, -6, -4); scene.add(pL3);
+
+  /* — Stars — */
+  const sGeo = new THREE.BufferGeometry();
+  const sPos = new Float32Array(9000 * 3);
+  for (let i = 0; i < 9000 * 3; i++) sPos[i] = (Math.random() - .5) * 400;
+  sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  const stars = new THREE.Points(sGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.18, transparent: true, opacity: .65 }));
+  scene.add(stars);
+
+  /* — Central Crystal (Octahedron) — */
+  const crystalGroup = new THREE.Group();
+  scene.add(crystalGroup);
+
+  // Solid inner
+  const cGeo = new THREE.OctahedronGeometry(1.6, 1);
+  const cMat = new THREE.MeshPhongMaterial({
+    color: 0x003344, emissive: 0x00d4ff, emissiveIntensity: .15,
+    transparent: true, opacity: .25, shininess: 100
+  });
+  const crystal = new THREE.Mesh(cGeo, cMat);
+  crystalGroup.add(crystal);
+
+  // Wireframe outer
+  const wGeo = new THREE.OctahedronGeometry(1.65, 1);
+  const wMat = new THREE.MeshBasicMaterial({ color: 0x00d4ff, wireframe: true, transparent: true, opacity: .75 });
+  const wire = new THREE.Mesh(wGeo, wMat);
+  crystalGroup.add(wire);
+
+  // Outer glow shells
+  [1.8, 2.1, 2.4].forEach((r, i) => {
+    const g = new THREE.OctahedronGeometry(r, 0);
+    const m = new THREE.MeshBasicMaterial({
+      color: 0x00d4ff, wireframe: true, transparent: true, opacity: .06 - i * .015
+    });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.userData.rotOffset = i * Math.PI / 5;
+    crystalGroup.add(mesh);
+  });
+
+  // Second geometry layer (icosa) rotated
+  const iGeo = new THREE.IcosahedronGeometry(2.2, 1);
+  const iMat = new THREE.MeshBasicMaterial({
+    color: 0xff6b35, wireframe: true, transparent: true, opacity: .08
+  });
+  const icosa = new THREE.Mesh(iGeo, iMat);
+  scene.add(icosa);
+
+  /* — Orbital Rings — */
+  const rings = [];
+  [
+    { r: 3.5, tube: .015, col: 0x00d4ff, tiltX: 0, tiltY: 0, speed: .005 },
+    { r: 4.4, tube: .012, col: 0xff6b35, tiltX: Math.PI/3, tiltY: Math.PI/8, speed: -.004 },
+    { r: 5.3, tube: .009, col: 0x7b2fbe, tiltX: Math.PI/6, tiltY: Math.PI/4, speed: .003 },
+    { r: 6.2, tube: .007, col: 0xf4a428, tiltX: Math.PI/2.5, tiltY: -Math.PI/6, speed: -.002 },
+  ].forEach(cfg => {
+    const geo = new THREE.TorusGeometry(cfg.r, cfg.tube, 16, 128);
+    const mat = new THREE.MeshBasicMaterial({ color: cfg.col, transparent: true, opacity: .6 });
+    const ring = new THREE.Mesh(geo, mat);
+    ring.rotation.x = cfg.tiltX;
+    ring.rotation.y = cfg.tiltY;
+    ring.userData.speed = cfg.speed;
+    scene.add(ring);
+    rings.push(ring);
+  });
+
+  /* — Orbiting Particles — */
+  const PCNT = 180;
+  const pAngles = new Float32Array(PCNT);
+  const pRadii = new Float32Array(PCNT);
+  const pHeights = new Float32Array(PCNT);
+  const pSpeeds = new Float32Array(PCNT);
+  const pBuf = new Float32Array(PCNT * 3);
+  for (let i = 0; i < PCNT; i++) {
+    pAngles[i] = Math.random() * Math.PI * 2;
+    pRadii[i] = 2.5 + Math.random() * 3.5;
+    pHeights[i] = (Math.random() - .5) * 5;
+    pSpeeds[i] = (.003 + Math.random() * .005) * (Math.random() > .5 ? 1 : -1);
+    pBuf[i*3] = Math.cos(pAngles[i]) * pRadii[i];
+    pBuf[i*3+1] = pHeights[i];
+    pBuf[i*3+2] = Math.sin(pAngles[i]) * pRadii[i];
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pBuf, 3));
+  const pMat = new THREE.PointsMaterial({ color: 0x00d4ff, size: .09, transparent: true, opacity: .85 });
+  const partMesh = new THREE.Points(pGeo, pMat);
+  scene.add(partMesh);
+
+  /* — Grid plane — */
+  const grid = new THREE.GridHelper(40, 40, 0x00d4ff, 0x001525);
+  grid.position.y = -5;
+  grid.material.transparent = true;
+  grid.material.opacity = 0;
+  scene.add(grid);
+
+  /* — Edges glow — */
+  const eGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(3.2, 1));
+  const eMat = new THREE.LineBasicMaterial({ color: 0xff6b35, transparent: true, opacity: .07 });
+  const edgeMesh = new THREE.LineSegments(eGeo, eMat);
+  scene.add(edgeMesh);
+
+  /* — Mouse tracking — */
+  let mx = 0, my = 0, tmx = 0, tmy = 0;
+  document.addEventListener('mousemove', e => {
+    tmx = (e.clientX / W() - .5) * 2;
+    tmy = (e.clientY / H() - .5) * 2;
+  });
+
+  /* — Scroll state — */
+  let scrollRatio = 0;
+  window.addEventListener('scroll', () => {
+    scrollRatio = window.scrollY / (document.body.scrollHeight - H());
+  });
+
+  /* — Animation Loop — */
+  let t = 0;
+  function tick() {
+    requestAnimationFrame(tick);
+    t += .01;
+
+    // Smooth mouse
+    mx += (tmx - mx) * .06;
+    my += (tmy - my) * .06;
+
+    // Crystal rotation (mouse parallax + auto spin)
+    crystalGroup.rotation.y = t * .35 + mx * .4;
+    crystalGroup.rotation.x = t * .15 + my * .25;
+
+    // Inner crystal pulse
+    const pulse = 1 + Math.sin(t * 2.2) * .028;
+    crystal.scale.setScalar(pulse);
+
+    // Icosa
+    icosa.rotation.y = -t * .12;
+    icosa.rotation.x = t * .08;
+
+    // Rings orbit
+    rings.forEach(r => {
+      r.rotation.z += r.userData.speed;
+      r.rotation.x += r.userData.speed * .3;
+    });
+
+    // Stars drift
+    stars.rotation.y = t * .0004;
+    stars.rotation.x = t * .0002;
+
+    // Edge mesh
+    edgeMesh.rotation.y = t * .1;
+    edgeMesh.rotation.z = t * .07;
+
+    // Orbiting particles
+    const pb = partMesh.geometry.attributes.position.array;
+    for (let i = 0; i < PCNT; i++) {
+      pAngles[i] += pSpeeds[i];
+      pb[i*3] = Math.cos(pAngles[i]) * pRadii[i];
+      pb[i*3+2] = Math.sin(pAngles[i]) * pRadii[i];
+    }
+    partMesh.geometry.attributes.position.needsUpdate = true;
+
+    // Camera parallax + scroll zoom
+    const tZ = 9 + scrollRatio * 18;
+    cam.position.x += (mx * 1.8 - cam.position.x) * .025;
+    cam.position.y += (-my * 1.2 - cam.position.y) * .025;
+    cam.position.z += (tZ - cam.position.z) * .04;
+
+    // Rings scale with scroll
+    rings.forEach((r, i) => {
+      const s = 1 + scrollRatio * .25 * (i + 1);
+      r.scale.setScalar(s);
+    });
+
+    // Crystal wire opacity
+    wMat.opacity = Math.max(.15, .75 - scrollRatio * .5);
+
+    // Grid visibility in middle scroll
+    const gv = scrollRatio > .25 && scrollRatio < .7
+      ? Math.sin((scrollRatio - .25) * Math.PI / .45) * .25
+      : 0;
+    grid.material.opacity = gv;
+
+    // Lights pulse
+    const lp = Math.sin(t * 1.5);
+    pL1.intensity = 3 + lp * .5;
+    pL2.intensity = 3 - lp * .5;
+
+    cam.lookAt(0, 0, 0);
+    renderer.render(scene, cam);
+  }
+  tick();
+
+  window.addEventListener('resize', () => {
+    cam.aspect = W() / H();
+    cam.updateProjectionMatrix();
+    renderer.setSize(W(), H());
+  });
+})();
+
+/* ═══ CUSTOM CURSOR ═══ */
+(function initCursor() {
+  const dot = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let cx = -100, cy = -100, rx = -100, ry = -100;
+
+  document.addEventListener('mousemove', e => {
+    cx = e.clientX; cy = e.clientY;
+    dot.style.left = cx + 'px';
+    dot.style.top = cy + 'px';
+  });
+
+  function animateRing() {
+    rx += (cx - rx) * .13;
+    ry += (cy - ry) * .13;
+    ring.style.left = rx + 'px';
+    ring.style.top = ry + 'px';
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  const hoverEls = document.querySelectorAll('button,a,.ecard,.citem,.spcard,.stat');
+  hoverEls.forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      ring.style.width = '64px'; ring.style.height = '64px';
+      ring.style.borderColor = 'rgba(255,107,53,.9)';
+      dot.style.opacity = '.3';
+    });
+    el.addEventListener('mouseleave', () => {
+      ring.style.width = '36px'; ring.style.height = '36px';
+      ring.style.borderColor = 'rgba(0,212,255,.5)';
+      dot.style.opacity = '1';
+    });
+  });
+})();
+
+/* ═══ EVENT CARD 3D TILT ═══ */
+document.querySelectorAll('.ecard').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const r = card.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const cx = r.width / 2, cy = r.height / 2;
+    const rx = (y - cy) / 14, ry = (cx - x) / 14;
+    card.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-10px) scale(1.02)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+  });
+});
+
+/* ═══ SCROLL REVEAL ═══ */
+(function initReveal() {
+  const els = document.querySelectorAll('.rv,.rvl,.rvr');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('on'); });
+  }, { threshold: .1, rootMargin: '0px 0px -60px 0px' });
+  els.forEach(el => obs.observe(el));
+})();
+
+/* ═══ NAV SCROLL STATE ═══ */
+window.addEventListener('scroll', () => {
+  document.getElementById('mainNav').classList.toggle('scrolled', window.scrollY > 80);
+});
+
+/* ═══ REGISTER BUTTON BURST ═══ */
+document.getElementById('regBtn').addEventListener('click', function () {
+  const rect = this.getBoundingClientRect();
+  const bx = rect.left + rect.width / 2, by = rect.top + rect.height / 2;
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('div');
+    const clr = i % 3 === 0 ? '#00d4ff' : i % 3 === 1 ? '#ff6b35' : '#f4a428';
+    p.style.cssText = `position:fixed;width:${4+Math.random()*6}px;height:${4+Math.random()*6}px;
+      background:${clr};border-radius:50%;pointer-events:none;z-index:9999;
+      left:${bx}px;top:${by}px;transform:translate(-50%,-50%)`;
+    document.body.appendChild(p);
+    const angle = (i / 28) * Math.PI * 2;
+    const dist = 60 + Math.random() * 100;
+    p.animate([
+      { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist}px)) scale(0)`, opacity: 0 }
+    ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(0,.9,.57,1)', fill: 'forwards' }
+    ).onfinish = () => p.remove();
+  }
+  this.textContent = '✓ Application Received!';
+  this.style.background = 'linear-gradient(135deg,#00d4ff,#0090bb)';
+  this.style.color = '#030712';
+  setTimeout(() => {
+    this.textContent = 'Register for Techfest';
+    this.style.background = ''; this.style.color = '';
+  }, 3500);
+});
+
+/* ═══ SMOOTH SCROLL HELPER ═══ */
+function scrollTo(id) {
+  document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ═══ LOADER ═══ */
+window.addEventListener('load', () => {
+  setTimeout(() => { document.getElementById('loader').classList.add('hide'); }, 1200);
+});
+</script>
+</body>
+</html>
